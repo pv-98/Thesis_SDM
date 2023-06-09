@@ -1,0 +1,114 @@
+from utils import DataFeederTest
+from fusionResnet import ResNetFusionModel
+import tensorflow as tf
+import os
+import csv
+
+def datafeeder(hyperparameters):
+    # Create an instance of the data feeder
+    train_data_feeder = DataFeederTest(input_shape=hyperparameters["input_shape"], batch_size=hyperparameters["batch_size"])
+    test_data_feeder = DataFeederTest(input_shape=hyperparameters["input_shape"], batch_size=hyperparameters["batch_size"])
+    return train_data_feeder, test_data_feeder
+
+
+
+def train(hyperparameters):
+    train_data_feeder, test_data_feeder = datafeeder(hyperparameters)
+
+    # Create an instance of the Model
+    model = ResNetFusionModel(input_shape=hyperparameters["input_shape"])
+
+    # Optimizer
+    optimizer = tf.keras.optimizers.Adam()
+
+    # Loss function - MSE
+    loss_fn = tf.keras.losses.MeanSquaredError()
+
+    # Create metric objects for tracking the loss and accuracy
+    train_loss = tf.keras.metrics.Mean()
+    train_accuracy = tf.keras.metrics.BinaryAccuracy()
+    train_mse = tf.keras.metrics.MeanSquaredError()
+    train_mae = tf.keras.metrics.MeanAbsoluteError()
+
+    test_loss = tf.keras.metrics.Mean()
+    test_accuracy = tf.keras.metrics.BinaryAccuracy()
+    test_mse = tf.keras.metrics.MeanSquaredError()
+    test_mae = tf.keras.metrics.MeanAbsoluteError()
+
+    # Create a directory for saving weights
+    weights_dir = "weights"
+    os.makedirs(weights_dir, exist_ok=True)
+
+    # Create a CSV file to log metrics
+    log_file = open("metrics.csv", "w", newline="")
+    writer = csv.writer(log_file)
+    writer.writerow(["Epoch", "Train Loss", "Train Accuracy", "Train MSE", "Train MAE", "Test Loss", "Test Accuracy", "Test MSE", "Test MAE"])
+
+
+    epochs = hyperparameters["epochs"]
+    # Training loop
+    for epoch in range(epochs):
+        print(f"Epoch {epoch + 1}/{epochs}")
+
+        # Reset the metrics at the start of each epoch
+        train_loss.reset_states()
+        train_accuracy.reset_states()
+        train_mse.reset_states()
+        train_mae.reset_states()
+
+        # Training
+        for [image_batch, numeric_batch], labels_batch in train_data_feeder:
+            # Open a GradientTape to record the operations
+            with tf.GradientTape() as tape:
+                # Forward pass
+                logits = model([image_batch, numeric_batch])
+                # Compute the loss value
+                loss_value = loss_fn(labels_batch, logits)
+
+            # Compute gradients
+            gradients = tape.gradient(loss_value, model.trainable_variables)
+            # Update weights using the optimizer
+            optimizer.apply_gradients(zip(gradients, model.trainable_variables))
+
+            # Update the training metrics
+            train_loss(loss_value)
+            train_accuracy(labels_batch, logits)
+            train_mse(labels_batch, logits)
+            train_mae(labels_batch, logits)
+
+        # Testing
+        for [image_batch, numeric_batch], labels_batch in test_data_feeder:
+            # Forward pass
+            test_logits = model([image_batch, numeric_batch])
+            # Compute the loss value
+            test_loss_value = loss_fn(labels_batch, test_logits)
+            # Update the testing metrics
+            test_loss(test_loss_value)
+            test_accuracy(labels_batch, test_logits)
+            test_mse(labels_batch, test_logits)
+            test_mae(labels_batch, test_logits)
+
+        # Save the model weights
+        if epoch % hyperparameters["save_weight_epoch"] == 0:
+            model_filename = f"resnet_fusion_model_epoch{epoch + 1}_acc{train_accuracy.result().numpy():.4f}.h5"
+            model.save_weights(os.path.join(weights_dir, model_filename))
+
+        # Log the metrics to CSV
+        writer.writerow([epoch + 1, train_loss.result(), train_accuracy.result(), train_mse.result(), train_mae.result(),
+                         test_loss.result(), test_accuracy.result(), test_mse.result(), test_mae.result()])
+
+        # Print training and testing metrics for the epoch
+        print(f"Epoch: {epoch}, Train Loss: {train_loss.result()}, Train Accuracy: {train_accuracy.result()}, Train MSE: {train_mse.result()}, Train MAE: {train_mae.result()}")
+        print(f"Epoch: {epoch}, Test  Loss: {test_loss.result()}, Test Accuracy: {test_accuracy.result()}, Test MSE: {test_mse.result()}, Test MAE: {test_mae.result()}")
+
+
+if __name__ == '__main__':
+    # Set hyperparameters
+    hyperparameters = {
+        "input_shape": (256, 256, 3),
+        "batch_size": 4,
+        "epochs": 10,
+        "save_weight_epoch": 1
+    }
+
+    train(hyperparameters)
