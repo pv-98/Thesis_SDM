@@ -3,6 +3,12 @@ from fusionResnet import ResNetFusionModel
 import tensorflow as tf
 import os
 import csv
+from tqdm import tqdm
+
+
+os.environ["CUDA_VISIBLE_DEVICES"] = "0" 
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+
 
 def datafeeder(hyperparameters):
     # Create an instance of the data feeder
@@ -57,7 +63,7 @@ def train(hyperparameters):
         train_mae.reset_states()
 
         # Training
-        for [image_batch, numeric_batch], labels_batch in train_data_feeder:
+        for [image_batch, numeric_batch], labels_batch in tqdm(train_data_feeder, desc='Train'):
             # Open a GradientTape to record the operations
             with tf.GradientTape() as tape:
                 # Forward pass
@@ -77,7 +83,7 @@ def train(hyperparameters):
             train_mae(labels_batch, logits)
 
         # Testing
-        for [image_batch, numeric_batch], labels_batch in test_data_feeder:
+        for [image_batch, numeric_batch], labels_batch in tqdm(test_data_feeder, desc='Test'):
             # Forward pass
             test_logits = model([image_batch, numeric_batch])
             # Compute the loss value
@@ -100,7 +106,6 @@ def train(hyperparameters):
         # Print training and testing metrics for the epoch
         print(f"Epoch: {epoch}, Train Loss: {train_loss.result()}, Train Accuracy: {train_accuracy.result()}, Train MSE: {train_mse.result()}, Train MAE: {train_mae.result()}")
         print(f"Epoch: {epoch}, Test  Loss: {test_loss.result()}, Test Accuracy: {test_accuracy.result()}, Test MSE: {test_mse.result()}, Test MAE: {test_mae.result()}")
-
 
 if __name__ == '__main__':
     # Set hyperparameters
