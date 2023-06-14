@@ -1,25 +1,32 @@
-from utils import DataFeederTest
+from data_feeder import DataFeederTest
+#from datafeedCPP import DataFeederSAMP
 from fusionResnet import ResNetFusionModel
 import tensorflow as tf
 import os
 import csv
+import numpy as np
 from tqdm import tqdm
 
-
-os.environ["CUDA_VISIBLE_DEVICES"] = "0" 
+os.environ["CUDA_VISIBLE_DEVICES"] = "5" 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 
-
-def datafeeder(hyperparameters):
+def datafeeder(main_folder, countries,hyperparameters, csv_file=None):
     # Create an instance of the data feeder
-    train_data_feeder = DataFeederTest(input_shape=hyperparameters["input_shape"], batch_size=hyperparameters["batch_size"])
-    test_data_feeder = DataFeederTest(input_shape=hyperparameters["input_shape"], batch_size=hyperparameters["batch_size"])
+    train_data_feeder = DataFeederTest(main_folder,countries, batch_size=hyperparameters["batch_size"], csv_file=csv_file,  image_size=hyperparameters["input_shape"][0])
+    test_data_feeder = DataFeederTest(main_folder,countries, batch_size=hyperparameters["batch_size"], csv_file=csv_file,  image_size=hyperparameters["input_shape"][0])
     return train_data_feeder, test_data_feeder
 
+#def datafeederSAMP(hyperparameters):
+    # Create an instance of the data feeder
+    #train_data_feeder = DataFeederSAMP(input_shape=hyperparameters["input_shape"], batch_size=hyperparameters["batch_size"])
+    #test_data_feeder = DataFeederSAMP(input_shape=hyperparameters["input_shape"], batch_size=hyperparameters["batch_size"])
+    #return train_data_feeder, test_data_feeder
 
 
-def train(hyperparameters):
-    train_data_feeder, test_data_feeder = datafeeder(hyperparameters)
+def train(hyperparameters,main_folder, countries, csv_file=None):
+    train_data_feeder, test_data_feeder = datafeeder(main_folder, countries, hyperparameters, csv_file=csv_file)
+    #train_data_feeder, test_data_feeder = datafeederSAMP(hyperparameters)
+    #train_data_feeder
 
     # Create an instance of the Model
     model = ResNetFusionModel(input_shape=hyperparameters["input_shape"])
@@ -64,6 +71,9 @@ def train(hyperparameters):
 
         # Training
         for [image_batch, numeric_batch], labels_batch in tqdm(train_data_feeder, desc='Train'):
+            image_batch = image_batch.astype(np.float32)
+            numeric_batch = numeric_batch.astype(np.float32)
+            #print(numeric_batch)
             # Open a GradientTape to record the operations
             with tf.GradientTape() as tape:
                 # Forward pass
@@ -84,6 +94,8 @@ def train(hyperparameters):
 
         # Testing
         for [image_batch, numeric_batch], labels_batch in tqdm(test_data_feeder, desc='Test'):
+            image_batch = image_batch.astype(np.float32)
+            numeric_batch = numeric_batch.astype(np.float32)
             # Forward pass
             test_logits = model([image_batch, numeric_batch])
             # Compute the loss value
@@ -104,16 +116,25 @@ def train(hyperparameters):
                          test_loss.result(), test_accuracy.result(), test_mse.result(), test_mae.result()])
 
         # Print training and testing metrics for the epoch
-        print(f"Epoch: {epoch}, Train Loss: {train_loss.result()}, Train Accuracy: {train_accuracy.result()}, Train MSE: {train_mse.result()}, Train MAE: {train_mae.result()}")
-        print(f"Epoch: {epoch}, Test  Loss: {test_loss.result()}, Test Accuracy: {test_accuracy.result()}, Test MSE: {test_mse.result()}, Test MAE: {test_mae.result()}")
+        print(f"Epoch: {epoch}, Train Loss: {train_loss.result()}, Train Accuracy: {train_accuracy.result()}, Train MSE: {train_mse.result()}, Train MAE: {train_mae.result()}") 
+        print(f"Epoch: {epoch}, Test  Loss: {test_loss.result()}, Test Accuracy: {test_accuracy.result()}, Test MSE:    {test_mse.result()}, Test MAE: {test_mae.result()}")
+
 
 if __name__ == '__main__':
     # Set hyperparameters
     hyperparameters = {
         "input_shape": (256, 256, 3),
-        "batch_size": 4,
+        "batch_size": 2,
         "epochs": 10,
         "save_weight_epoch": 1
     }
+    
+    #image_size = 256
+    main_folder = "Sentinel_2"
+    countries = ["australia", "costarica_new2", "southafrica"]
+    #batch_size = 5
+    csv_file = "Sentinel_2/preprocessed_with0_values.csv"
+    train_split = 0.8
+    #input_shape = (256,256,3)
 
-    train(hyperparameters)
+    train(hyperparameters,main_folder, countries, csv_file=csv_file)
