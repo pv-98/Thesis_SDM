@@ -10,10 +10,10 @@ from tqdm import tqdm
 os.environ["CUDA_VISIBLE_DEVICES"] = "5" 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 
-def datafeeder(main_folder, countries,hyperparameters, csv_file=None):
+def datafeeder(main_folder, countries,hyperparameters, csv_file=None, train_split=0.8, is_train=True):
     # Create an instance of the data feeder
-    train_data_feeder = DataFeederTest(main_folder,countries, batch_size=hyperparameters["batch_size"], csv_file=csv_file,  image_size=hyperparameters["input_shape"][0])
-    test_data_feeder = DataFeederTest(main_folder,countries, batch_size=hyperparameters["batch_size"], csv_file=csv_file,  image_size=hyperparameters["input_shape"][0])
+    train_data_feeder = DataFeederTest(main_folder,countries, batch_size=hyperparameters["batch_size"], csv_file=csv_file,  image_size=hyperparameters["input_shape"][0], train_split=train_split, is_train=True)
+    test_data_feeder = DataFeederTest(main_folder,countries, batch_size=hyperparameters["batch_size"], csv_file=csv_file,  image_size=hyperparameters["input_shape"][0], train_split=train_split, is_train=False)
     return train_data_feeder, test_data_feeder
 
 #def datafeederSAMP(hyperparameters):
@@ -23,8 +23,8 @@ def datafeeder(main_folder, countries,hyperparameters, csv_file=None):
     #return train_data_feeder, test_data_feeder
 
 
-def train(hyperparameters,main_folder, countries, csv_file=None):
-    train_data_feeder, test_data_feeder = datafeeder(main_folder, countries, hyperparameters, csv_file=csv_file)
+def train(hyperparameters,main_folder, countries, csv_file=None, train_split=0.8, is_train=True):
+    train_data_feeder, test_data_feeder = datafeeder(main_folder, countries, hyperparameters, csv_file=csv_file, train_split=train_split, is_train=is_train)
     #train_data_feeder, test_data_feeder = datafeederSAMP(hyperparameters)
     #train_data_feeder
 
@@ -135,6 +135,7 @@ if __name__ == '__main__':
     #batch_size = 5
     csv_file = "Sentinel_2/preprocessed_with0_values.csv"
     train_split = 0.8
+    is_train=True
     #input_shape = (256,256,3)
 
-    train(hyperparameters,main_folder, countries, csv_file=csv_file)
+    train(hyperparameters,main_folder, countries, csv_file=csv_file, train_split=train_split, is_train=is_train)
