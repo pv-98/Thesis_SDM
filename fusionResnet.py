@@ -6,7 +6,7 @@ import tensorflow as tf
 
 
 class ResNetFusionModel(tf.keras.Model):
-    def __init__(self, input_shape=(512, 512, 3)):
+    def __init__(self, input_shape=(512, 512, 3), train_resnet=True):
         super(ResNetFusionModel, self).__init__()
         self.resnet_model = ResNet50(weights='imagenet', include_top=False, input_shape=input_shape)
         self.resnet_model.trainable = train_resnet
