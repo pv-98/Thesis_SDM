@@ -32,7 +32,7 @@ def train(hyperparameters, main_folder, countries, csv_file=None, train_split=0.
         
 
         model = ResNetFusionModel(input_shape=hyperparameters["input_shape"])
-        optimizer = tf.keras.optimizers.Adam()
+        optimizer = tf.keras.optimizers.Adam(0.00001)
         loss_fn = tf.keras.losses.MeanSquaredError()
 
         train_loss = tf.keras.metrics.Mean()
